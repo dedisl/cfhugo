@@ -5,7 +5,7 @@ backend:
   name: github
   repo: dedisl/cfhugo         # Repo Anda
   branch: main                # Branch utama
-  base_url: https://oauth-berita.username.workers.dev # [WAJIB GANTI] Isi dengan URL Worker Anda
+  base_url: https://oauth.dedislesmana1991.workers.dev/ # [WAJIB GANTI] Isi dengan URL Worker Anda
   auth_endpoint: auth
 
 # ====================================
