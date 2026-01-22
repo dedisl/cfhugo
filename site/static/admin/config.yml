@@ -1,106 +1,109 @@
+# ====================================
+# 1. KONFIGURASI SERVER & AUTH
+# ====================================
 backend:
-  name: git-gateway
-  branch: main
+  name: github
+  repo: dedisl/cfhugo         # Repo Anda
+  branch: main                # Branch utama
+  base_url: https://oauth-berita.username.workers.dev # [WAJIB GANTI] Isi dengan URL Worker Anda
+  auth_endpoint: auth
 
-media_folder: "site/static/img" # Folder where user uploaded files should go
-public_folder: "img"
+# ====================================
+# 2. PENGATURAN FOLDER & URL
+# ====================================
+# Decap butuh path lengkap dari root repo untuk menyimpan file
+media_folder: "site/static/images" 
+# URL yang akan diakses oleh browser pengunjung
+public_folder: "/images"           
+site_url: "https://cfhugo-n1e.pages.dev"
+display_url: "https://cfhugo-n1e.pages.dev"
+logo_url: "https://cfhugo-n1e.pages.dev/images/logo.png" 
+locale: "id"
 
-collections: # A list of collections the CMS should be able to edit
-  - name: "post" # Used in routes, ie.: /admin/collections/:slug/edit
-    label: "Post" # Used in the UI, ie.: "New Post"
-    folder: "site/content/post" # The path to the folder where the documents are stored
-    path: "{{slug}}/index" # Each document is inside a folder with the slug name.
-    create: true # Allow users to create new documents in this collection
-    fields: # The fields each document in this collection have
-      - {label: "Title", name: "title", widget: "string"}
-      - {label: "Publish Date", name: "date", widget: "datetime"}
-      - {label: "Intro Blurb", name: "description", widget: "text"}
-      - {label: "Image", name: "image", widget: "image", required: false}
-      - {label: "Body", name: "body", widget: "markdown"}
+# ====================================
+# 3. STRUKTUR KONTEN (COLLECTIONS)
+# ====================================
+collections:
+  # --- A. BERITA (POSTS) ---
+  - name: "posts"
+    label: "Berita"
+    label_singular: "Berita"
+    folder: "site/content/posts"
+    create: true
+    slug: "{{year}}-{{month}}-{{slug}}"
+    editor:
+      preview: true
+    fields:
+      - {label: "Judul Berita", name: "title", widget: "string"}
+      - {label: "Tanggal Publish", name: "date", widget: "datetime"}
+      
+      # Fitur Pilih Penulis (Multi Author)
+      - label: "Penulis"
+        name: "author"
+        widget: "relation"
+        collection: "authors"
+        search_fields: ["title"]
+        value_field: "title"
+        display_fields: ["title"]
+        required: true
+      
+      - {label: "Kategori", name: "categories", widget: "list", default: ["Nasional"]}
+      - {label: "Tags", name: "tags", widget: "list", required: false}
+      - {label: "Gambar Utama", name: "image", widget: "image"}
+      - {label: "Deskripsi Singkat (SEO)", name: "description", widget: "text"}
+      - {label: "Isi Berita", name: "body", widget: "markdown"}
+
+  # --- B. DATA PENULIS (MULTI ROLE) ---
+  - name: "authors"
+    label: "Data Penulis"
+    label_singular: "Penulis"
+    folder: "site/content/authors"
+    create: true
+    fields:
+      - {label: "Nama Lengkap", name: "title", widget: "string"}
+      - {label: "Foto Profil", name: "image", widget: "image"}
+      - label: "Jabatan / Role"
+        name: "role"
+        widget: "select"
+        options: ["Admin", "Pimpinan Redaksi", "Editor", "Jurnalis"]
+      - {label: "Link Sosmed", name: "social", widget: "string", required: false}
+      - {label: "Bio Singkat", name: "body", widget: "markdown"}
+
+  # --- C. HALAMAN STATIS (TOS/Disclaimer) ---
   - name: "pages"
-    label: "Pages"
+    label: "Halaman Statis"
+    folder: "site/content/pages"
+    create: true
+    fields:
+      - {label: "Judul Halaman", name: "title", widget: "string"}
+      - {label: "URL Slug", name: "slug", widget: "string", hint: "contoh: tos, disclaimer, tentang-kami"}
+      - {label: "Isi Halaman", name: "body", widget: "markdown"}
+
+  # --- D. PENGATURAN WIDGET (UNLIMITED) ---
+  - name: "settings"
+    label: "Pengaturan Layout"
     files:
-      - file: "site/content/_index.md"
-        label: "Home Page"
-        name: "home"
+      - name: "widget_config"
+        label: "Manajemen Widget"
+        file: "site/data/widgets.yml" # Data disimpan di sini
         fields:
-          - {label: Title, name: title, widget: string}
-          - {label: Subtitle, name: subtitle, widget: string}
-          - {label: Image, name: image, widget: image}
-          - {label: "Blurb", name: blurb, widget: object, fields: [
-              {label: "Heading", name: "heading", widget: string},
-              {label: "Text", name: "text", widget: "text"}]}
-          - {label: "Intro", name: intro, widget: object, fields: [
-              {label: "Heading", name: "heading", widget: string},
-              {label: "Text", name: "text", widget: "text"}]}
-          - {label: "Products", name: products, widget: list, fields: [
-              {label: "Image", name: "image", widget: "image"},
-              {label: "Text", name: "text", widget: "text"}]}
-          - {label: "Values", name: "values", widget: "object", fields: [
-              {label: "Heading", name: "heading", widget: string},
-              {label: "Text", name: "text", widget: "text"}]}
-      - file: "site/content/contact/_index.md"
-        label: "Contact Page"
-        name: "contact"
-        fields:
-          - {label: Title, name: title, widget: string}
-          - {label: Logo, name: logo, widget: image}
-          - {label: Body, name: body, widget: markdown}
-          - label: Contact Entries
-            name: contact_entries
-            widget: list
+          # Sidebar Kanan (Bisa tambah banyak)
+          - label: "Sidebar Kanan"
+            name: "sidebar_widgets"
+            widget: "list"
+            summary: "{{fields.title}}"
             fields:
-              - label: Heading
-                name: heading
-                widget: string
-              - label: Text
-                name: text
-                widget: text
-      - file: "site/content/products/_index.md"
-        label: "Products Page"
-        name: "products"
-        fields:
-          - {label: Title, name: title, widget: string}
-          - {label: Image, name: image, widget: image}
-          - {label: Intro, name: intro, widget: object, fields: [{label: Heading, name: heading, widget: string}, {label: Description, name: description, widget: text}, {label: Blurbs, name: blurbs, widget: list, fields: [{label: Image, name: image, widget: image}, {label: Text, name: text, widget: text}]}]}
-          - {label: Main, name: main, widget: object, fields: [{label: Heading, name: heading, widget: string}, {label: Description, name: description, widget: text}, {label: Image1, name: image1, widget: object, fields: [{label: Image, name: image, widget: image}, {label: Alt, name: alt, widget: string}]}, {label: Image2, name: image2, widget: object, fields: [{label: Image, name: image, widget: image}, {label: Alt, name: alt, widget: string}]}, {label: Image3, name: image3, widget: object, fields: [{label: Image, name: image, widget: image}, {label: Alt, name: alt, widget: string}]}]}
-          - {label: Testimonials, name: testimonials, widget: list, fields: [{label: Quote, name: quote, widget: string}, {label: Author, name: author, widget: string}]}
-          - {label: Full_image, name: full_image, widget: image}
-          - {label: Pricing, name: pricing, widget: object, fields: [{label: Heading, name: heading, widget: string}, {label: Description, name: description, widget: string}, {label: Plans, name: plans, widget: list, fields: [{label: Plan, name: plan, widget: string}, {label: Price, name: price, widget: string}, {label: Description, name: description, widget: string}, {label: Items, name: items, widget: list}]}]}
-      - file: "site/content/values/_index.md"
-        label: "Values Page"
-        name: "values"
-        fields:
-          - {label: Title, name: title, widget: string}
-          - {label: Image, name: image, widget: image}
-          - label: Values
-            name: values
-            widget: list
+              - {label: "Judul Widget", name: "title", widget: "string"}
+              - label: "Tipe Widget"
+                name: "type"
+                widget: "select"
+                options: ["HTML (Iklan/Script)", "Recent Posts", "Kategori List"]
+              - {label: "Kode HTML / Iklan", name: "content", widget: "text", required: false, hint: "Isi jika tipe HTML"}
+          
+          # Footer Kolom 1
+          - label: "Footer Kolom 1"
+            name: "footer_col1"
+            widget: "list"
             fields:
-              - {label: Heading, name: heading, widget: string}
-              - {label: Text, name: text, widget: text}
-              - {label: Image, name: imageUrl, widget: image}
-  - name: "site_settings"
-    label: "Site Settings"
-    files:
-      - file: "site/data/footer.json"
-        label: Footer
-        name: footer
-        fields:
-          - {label: Title, name: title, widget: string}
-          - {label: Blurb, name: blurb, widget: text}
-      - file: "site/hugo.toml"
-        label: Hugo Config
-        name: config
-        editor:
-          preview: false
-        fields:
-          - {label: Site Title for Browser Tab, name: title, widget: string}
-          - label: Params
-            name: params
-            widget: object
-            fields:
-              - label: Open Graph Image
-                name: images
-                widget: list
-                field: { label: Image, name: image, widget: image }
+              - {label: "Judul", name: "title", widget: "string"}
+              - {label: "Konten", name: "content", widget: "markdown"}
